@@ -1,0 +1,2410 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  
+  <!-- PWA & iOS Ana Ekrana Ekle Ayarları -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="TAG Kokpit">
+  <meta name="theme-color" content="#090d16">
+  <meta name="mobile-web-app-capable" content="yes">
+
+  <title>Martı TAG & Kişisel Kasa — Neon Kokpit</title>
+
+  <style>
+    /* =========================================================================
+       1. NEON KOKPİT TASARIM TOKENLARI & SIFIRLAMA (Sıfır Dış Bağımlılık)
+       ========================================================================= */
+    :root {
+      --bg-app: #090d16;
+      --bg-card: rgba(16, 23, 38, 0.78);
+      --bg-card-solid: #101726;
+      --bg-card-2: rgba(24, 34, 56, 0.85);
+      --bg-input: rgba(8, 12, 22, 0.9);
+      --border: rgba(0, 229, 255, 0.22);
+      --border-soft: rgba(255, 255, 255, 0.08);
+
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+
+      --emerald: #10f5a2;
+      --emerald-soft: rgba(16, 245, 162, 0.14);
+      --emerald-glow: 0 0 18px rgba(16, 245, 162, 0.35);
+
+      --purple: #9d4edd;
+      --purple-soft: rgba(157, 78, 221, 0.18);
+      --purple-glow: 0 0 18px rgba(157, 78, 221, 0.38);
+
+      --orange: #ff7b00;
+      --orange-soft: rgba(255, 123, 0, 0.16);
+      --orange-glow: 0 0 18px rgba(255, 123, 0, 0.35);
+
+      --cyan: #00e5ff;
+      --cyan-soft: rgba(0, 229, 255, 0.14);
+      --cyan-glow: 0 0 18px rgba(0, 229, 255, 0.35);
+
+      --rose: #ff3b6b;
+      --rose-soft: rgba(255, 59, 107, 0.16);
+
+      --radius-xl: 22px;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-app);
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(16, 245, 162, 0.14) 0%, transparent 34%),
+        radial-gradient(circle at 88% 12%, rgba(157, 78, 221, 0.18) 0%, transparent 36%),
+        radial-gradient(circle at 50% 92%, rgba(0, 229, 255, 0.12) 0%, transparent 40%);
+      background-attachment: fixed;
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      min-height: 100vh;
+      overflow-x: hidden;
+      overscroll-behavior-y: none;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      transition: transform 0.14s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    button:active {
+      transform: scale(0.95);
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] { -moz-appearance: textfield; }
+
+    /* Konfeti Canvas */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    /* =========================================================================
+       2. ÜST BAR & ÇOKLU PROFİL SEÇİCİ (YAĞIZ | YİĞİT | +)
+       ========================================================================= */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(9, 13, 22, 0.82);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(0, 229, 255, 0.18);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+      padding-top: max(10px, env(safe-area-inset-top));
+    }
+
+    .header-inner {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 8px 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .header-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--emerald), var(--cyan));
+      color: #051117;
+      font-weight: 900;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--emerald-glow);
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: -0.2px;
+      background: linear-gradient(90deg, #ffffff, var(--cyan), var(--emerald));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-date {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--bg-card-2);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      position: relative;
+    }
+
+    .icon-btn.bell-btn {
+      border-color: rgba(255, 123, 0, 0.45);
+      background: var(--orange-soft);
+      box-shadow: 0 0 12px rgba(255, 123, 0, 0.25);
+    }
+
+    .bell-dot {
+      position: absolute;
+      top: 6px;
+      right: 7px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--orange);
+      box-shadow: 0 0 8px var(--orange);
+      animation: pulseDot 1.6s infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.4); opacity: 0.6; }
+    }
+
+    /* Profil Seçici Bar */
+    .profile-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+    .profile-bar::-webkit-scrollbar { display: none; }
+
+    .profile-pill {
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .profile-pill.active-yagiz {
+      background: linear-gradient(135deg, rgba(16, 245, 162, 0.22), rgba(0, 229, 255, 0.18));
+      border-color: var(--emerald);
+      color: #ffffff;
+      box-shadow: var(--emerald-glow);
+    }
+
+    .profile-pill.active-yigit {
+      background: linear-gradient(135deg, rgba(157, 78, 221, 0.28), rgba(255, 123, 0, 0.2));
+      border-color: var(--purple);
+      color: #ffffff;
+      box-shadow: var(--purple-glow);
+    }
+
+    .profile-pill.active-custom {
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.25), rgba(157, 78, 221, 0.25));
+      border-color: var(--cyan);
+      color: #ffffff;
+      box-shadow: var(--cyan-glow);
+    }
+
+    .profile-add-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      background: rgba(0, 229, 255, 0.12);
+      border: 1px dashed rgba(0, 229, 255, 0.55);
+      color: var(--cyan);
+      font-size: 18px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* =========================================================================
+       3. ANA CONTAINER & GLASSMORPHISM KARTLAR
+       ========================================================================= */
+    .main-container {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 14px 14px calc(96px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-xl);
+      padding: 16px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-card {
+      background: linear-gradient(145deg, rgba(16, 28, 48, 0.92) 0%, rgba(16, 18, 36, 0.92) 100%);
+      border: 1px solid rgba(16, 245, 162, 0.38);
+      box-shadow: 0 0 28px rgba(16, 245, 162, 0.12), 0 14px 36px rgba(0, 0, 0, 0.5);
+    }
+
+    .hero-orb-1 {
+      position: absolute;
+      top: -40px;
+      right: -35px;
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(16, 245, 162, 0.28) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-orb-2 {
+      position: absolute;
+      bottom: -55px;
+      left: -30px;
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(157, 78, 221, 0.25) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card-subtitle {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .eyebrow {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: var(--cyan);
+      font-weight: 800;
+    }
+
+    .hero-balance {
+      font-size: 36px;
+      font-weight: 900;
+      letter-spacing: -1px;
+      margin-top: 2px;
+      text-shadow: 0 0 22px rgba(16, 245, 162, 0.25);
+    }
+
+    .btn-pill {
+      padding: 8px 12px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 14px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, var(--emerald), var(--cyan));
+      color: #041016;
+      font-size: 15px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 8px 24px rgba(16, 245, 162, 0.35);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-danger {
+      background: var(--rose-soft);
+      border: 1px solid rgba(255, 59, 107, 0.45);
+      color: #ff99b2;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    .stat-box {
+      background: var(--bg-input);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: var(--radius-md);
+      padding: 11px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 3px;
+      font-weight: 600;
+    }
+
+    .stat-value {
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: -0.3px;
+    }
+
+    .stat-sub {
+      font-size: 10px;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .text-green { color: var(--emerald); }
+    .text-red { color: var(--rose); }
+    .text-purple { color: #c77dff; }
+    .text-orange { color: var(--orange); }
+    .text-cyan { color: var(--cyan); }
+
+    /* Neon Progress Bar */
+    .progress-track {
+      width: 100%;
+      height: 11px;
+      background: rgba(255, 255, 255, 0.07);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0 6px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--emerald), var(--cyan));
+      box-shadow: 0 0 14px rgba(16, 245, 162, 0.55);
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .progress-fill.purple {
+      background: linear-gradient(90deg, var(--purple), #ff4d94);
+      box-shadow: 0 0 14px rgba(157, 78, 221, 0.55);
+    }
+
+    .progress-fill.orange {
+      background: linear-gradient(90deg, var(--orange), #ffd166);
+      box-shadow: 0 0 14px rgba(255, 123, 0, 0.55);
+    }
+
+    .progress-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* =========================================================================
+       4. HIZLI EKLE FORM & KATEGORİ BUTONLARI
+       ========================================================================= */
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 5px;
+      background: var(--bg-input);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: var(--radius-md);
+      margin-bottom: 12px;
+    }
+
+    .seg-btn {
+      padding: 10px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .seg-btn.active-marti {
+      background: linear-gradient(135deg, var(--emerald), #00c9a7);
+      color: #041016;
+      box-shadow: var(--emerald-glow);
+    }
+
+    .seg-btn.active-personal {
+      background: linear-gradient(135deg, var(--purple), #7b2cbf);
+      color: #fff;
+      box-shadow: var(--purple-glow);
+    }
+
+    .cat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .cat-btn {
+      padding: 12px 10px;
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      text-align: left;
+    }
+
+    .cat-btn .cat-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .cat-btn .cat-name {
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cat-badge {
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .cat-btn.selected-income {
+      background: linear-gradient(135deg, rgba(16, 245, 162, 0.2), rgba(0, 229, 255, 0.12));
+      border-color: var(--emerald);
+      color: #ecfdf5;
+      box-shadow: 0 0 14px rgba(16, 245, 162, 0.28);
+    }
+
+    .cat-btn.selected-expense {
+      background: linear-gradient(135deg, rgba(255, 59, 107, 0.22), rgba(255, 123, 0, 0.14));
+      border-color: var(--rose);
+      color: #ffe4e6;
+      box-shadow: 0 0 14px rgba(255, 59, 107, 0.28);
+    }
+
+    .field { margin-bottom: 10px; }
+    .field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .input-wrap { position: relative; }
+    .input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      font-size: 14px;
+      color: var(--text-main);
+      outline: none;
+    }
+
+    .input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.15);
+    }
+
+    .input-amount {
+      font-size: 22px;
+      font-weight: 900;
+      padding-right: 40px;
+    }
+
+    .input-suffix {
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--emerald);
+      font-weight: 900;
+      font-size: 18px;
+      pointer-events: none;
+    }
+
+    .quick-chips {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-top: 8px;
+      scrollbar-width: none;
+    }
+    .quick-chips::-webkit-scrollbar { display: none; }
+
+    .chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .chip.active {
+      background: linear-gradient(135deg, var(--emerald), var(--cyan));
+      border-color: transparent;
+      color: #041016;
+      font-weight: 900;
+    }
+
+    /* =========================================================================
+       5. İŞLEM LİSTESİ & TABLOLAR
+       ========================================================================= */
+    .tx-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .tx-item {
+      background: var(--bg-input);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: var(--radius-md);
+      padding: 11px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .tx-left { min-width: 0; flex: 1; }
+    .tx-top { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; }
+
+    .tag {
+      font-size: 9px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .tag-marti { background: var(--emerald-soft); color: var(--emerald); }
+    .tag-personal { background: var(--purple-soft); color: #e0aaff; }
+
+    .tx-title {
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tx-meta {
+      font-size: 11px;
+      color: var(--text-dim);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tx-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .tx-amount { font-size: 14px; font-weight: 900; margin-right: 4px; }
+
+    .mini-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+    }
+
+    .mini-btn.del:hover {
+      color: var(--rose);
+      border-color: rgba(255, 59, 107, 0.5);
+      background: var(--rose-soft);
+    }
+
+    .table-wrap { overflow-x: auto; margin: 0 -16px; padding: 0 16px; }
+    table { width: 100%; border-collapse: collapse; min-width: 470px; font-size: 12px; }
+    th {
+      text-align: right;
+      padding: 8px 6px;
+      border-bottom: 1px solid rgba(0, 229, 255, 0.2);
+      color: var(--cyan);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      font-weight: 800;
+    }
+    th:first-child, td:first-child { text-align: left; padding-left: 0; }
+    td {
+      text-align: right;
+      padding: 10px 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      white-space: nowrap;
+      font-weight: 700;
+    }
+
+    /* =========================================================================
+       6. VARDİYA SAYACI & GRAFİK
+       ========================================================================= */
+    .shift-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-input);
+      border: 1px solid rgba(0, 229, 255, 0.25);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .shift-time {
+      font-size: 26px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 1px;
+      color: var(--cyan);
+      text-shadow: 0 0 14px rgba(0, 229, 255, 0.35);
+    }
+
+    .shift-btn {
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+    .shift-btn.start {
+      background: linear-gradient(135deg, var(--emerald), var(--cyan));
+      color: #041016;
+      box-shadow: var(--emerald-glow);
+    }
+    .shift-btn.stop {
+      background: linear-gradient(135deg, var(--rose), var(--orange));
+      color: #fff;
+      box-shadow: 0 0 18px rgba(255, 59, 107, 0.45);
+    }
+
+    .chart-tooltip {
+      font-size: 11.5px;
+      color: var(--text-main);
+      background: var(--bg-input);
+      border: 1px solid rgba(0, 229, 255, 0.2);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-top: 8px;
+      text-align: center;
+      min-height: 34px;
+    }
+
+    /* =========================================================================
+       7. ALT GEZİNME ÇUBUĞU
+       ========================================================================= */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background: rgba(9, 13, 22, 0.9);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid rgba(0, 229, 255, 0.18);
+      padding-bottom: max(8px, env(safe-area-inset-bottom));
+    }
+
+    .nav-inner {
+      max-width: 520px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      height: 62px;
+    }
+
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      color: var(--text-dim);
+      font-size: 10px;
+      font-weight: 700;
+      position: relative;
+    }
+    .nav-btn .nav-icon { font-size: 19px; line-height: 1; }
+    .nav-btn.active {
+      color: var(--emerald);
+      text-shadow: 0 0 10px rgba(16, 245, 162, 0.45);
+    }
+    .nav-btn.active::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      width: 34px;
+      height: 3px;
+      border-radius: 0 0 4px 4px;
+      background: linear-gradient(90deg, var(--emerald), var(--cyan));
+      box-shadow: var(--emerald-glow);
+    }
+
+    /* =========================================================================
+       8. CANLI EĞLENCELİ TOAST BİLDİRİM SİSTEMİ
+       ========================================================================= */
+    .toast-stack {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 950;
+      width: calc(100% - 28px);
+      max-width: 400px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .fun-toast {
+      pointer-events: auto;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(16, 23, 38, 0.96);
+      backdrop-filter: blur(14px);
+      border: 1.5px solid var(--emerald);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 22px rgba(16, 245, 162, 0.35);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #fff;
+      animation: toastSlideIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .fun-toast.orange {
+      border-color: var(--orange);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 22px rgba(255, 123, 0, 0.4);
+    }
+    .fun-toast.purple {
+      border-color: var(--purple);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 22px rgba(157, 78, 221, 0.42);
+    }
+    .fun-toast.cyan {
+      border-color: var(--cyan);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 22px rgba(0, 229, 255, 0.4);
+    }
+
+    .fun-toast-icon {
+      font-size: 24px;
+      flex-shrink: 0;
+    }
+    .fun-toast-title {
+      font-size: 13px;
+      font-weight: 900;
+      line-height: 1.25;
+    }
+    .fun-toast-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    @keyframes toastSlideIn {
+      from { opacity: 0; transform: translateY(-22px) scale(0.92); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes toastSlideOut {
+      from { opacity: 1; transform: translateY(0) scale(1); }
+      to { opacity: 0; transform: translateY(-16px) scale(0.94); }
+    }
+
+    /* Modallar */
+    .hidden { display: none !important; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(3, 6, 12, 0.8);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--bg-card-solid);
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      border-radius: var(--radius-xl);
+      padding: 18px;
+      box-shadow: var(--shadow), 0 0 30px rgba(0, 229, 255, 0.14);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 24px 12px;
+      color: var(--text-dim);
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- KONFETİ EFEKT CANVAS -->
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- CANLI BİLDİRİM YIĞINI -->
+  <div id="toastStack" class="toast-stack"></div>
+
+  <!-- ÜST BAŞLIK + BELİRGİN ÇOKLU PROFİL SEÇİCİ -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-top-row">
+        <div class="brand">
+          <div class="brand-icon">₺</div>
+          <div>
+            <div class="brand-title">TAG & Kasa Kokpit</div>
+            <div class="brand-date" id="headerDate">Bugün</div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn bell-btn" onclick="triggerTestNotification()" title="Bildirimi Test Et">
+            🔔
+            <span class="bell-dot"></span>
+          </button>
+          <button class="icon-btn" onclick="openSettingsModal()" title="Yedekleme ve Ayarlar">⚙️</button>
+        </div>
+      </div>
+
+      <!-- Çoklu Profil Seçici: Yağız | Yiğit | + -->
+      <div class="profile-bar" id="profileBar"></div>
+    </div>
+  </header>
+
+  <main class="main-container">
+
+    <!-- 1. HERO ÖZET KARTI -->
+    <section class="card hero-card">
+      <div class="hero-orb-1"></div>
+      <div class="hero-orb-2"></div>
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; position:relative; z-index:2;">
+        <div>
+          <div class="eyebrow" id="heroProfileBadge">🚗 YAĞIZ • NET KASA</div>
+          <div class="hero-balance" id="totalBalanceDisplay">0 ₺</div>
+          <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">
+            Başlangıç Kasası: <strong id="startingBalanceLabel" style="color:#fff;">0 ₺</strong>
+          </div>
+        </div>
+        <button class="btn-pill" onclick="openBalanceModal()">✏️ Kasa</button>
+      </div>
+
+      <div class="grid-2" style="margin-top:14px; position:relative; z-index:2;">
+        <div class="stat-box" style="border-color:rgba(16,245,162,0.28);">
+          <div class="stat-label">
+            <span>Martı Net (Bugün)</span>
+            <span class="dot" style="background:var(--emerald); box-shadow:0 0 8px var(--emerald);"></span>
+          </div>
+          <div class="stat-value" id="todayMartiNet">0 ₺</div>
+          <div class="stat-sub" id="todayMartiSub">Toplam: 0 ₺</div>
+        </div>
+        <div class="stat-box" style="border-color:rgba(157,78,221,0.32);">
+          <div class="stat-label">
+            <span>Kişisel Net (Bugün)</span>
+            <span class="dot" style="background:var(--purple); box-shadow:0 0 8px var(--purple);"></span>
+          </div>
+          <div class="stat-value" id="todayPersonalNet">0 ₺</div>
+          <div class="stat-sub" id="todayPersonalSub">Toplam: 0 ₺</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEKME 1: HIZLI EKLE -->
+    <div id="view-entry" style="display:flex; flex-direction:column; gap:14px;">
+
+      <!-- Hızlı Veri Giriş Formu -->
+      <section class="card" style="border-color:rgba(0,229,255,0.2);">
+        <div class="segmented">
+          <button id="domainBtnMarti" class="seg-btn active-marti" onclick="switchDomain('marti')">🚗 Martı TAG</button>
+          <button id="domainBtnPersonal" class="seg-btn" onclick="switchDomain('personal')">🏠 Kişisel Yaşam</button>
+        </div>
+
+        <div class="cat-grid" id="categoryGrid"></div>
+
+        <form id="entryForm" onsubmit="handleSaveTransaction(event)">
+          <div class="field">
+            <label for="amountInput">Tutar (TL)</label>
+            <div class="input-wrap">
+              <input id="amountInput" class="input input-amount" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="Örn: 250" required>
+              <span class="input-suffix">₺</span>
+            </div>
+            <div class="quick-chips">
+              <button type="button" class="chip" onclick="setQuickAmount(150)">150 ₺</button>
+              <button type="button" class="chip" onclick="setQuickAmount(250)">250 ₺</button>
+              <button type="button" class="chip" onclick="setQuickAmount(300)">300 ₺</button>
+              <button type="button" class="chip" onclick="setQuickAmount(500)">500 ₺</button>
+              <button type="button" class="chip" onclick="setQuickAmount(1000)">1.000 ₺</button>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="noteInput">Not (İsteğe Bağlı)</label>
+              <input id="noteInput" class="input" type="text" maxlength="60" placeholder="Kızılay - Çankaya">
+            </div>
+            <div class="field">
+              <label for="dateTimeInput">Tarih & Saat</label>
+              <input id="dateTimeInput" class="input" type="datetime-local" style="font-size:12px; padding:12px 8px;">
+            </div>
+          </div>
+
+          <button type="submit" class="btn-primary">⚡ Hızlı Kaydet</button>
+        </form>
+      </section>
+
+      <!-- Martı Pro Amortisman -->
+      <section class="card" style="border-color:rgba(255,123,0,0.28);">
+        <div class="card-header" style="margin-bottom:6px;">
+          <div>
+            <div class="card-title">📦 Martı Pro Amortisman</div>
+            <div class="card-subtitle" id="packageMetaLabel">Aktif paket ayarlanmadı</div>
+          </div>
+          <button class="btn-pill" onclick="openPackageModal()">Düzenle</button>
+        </div>
+        <div class="progress-track">
+          <div id="packageProgressBar" class="progress-fill orange" style="width:0%;"></div>
+        </div>
+        <div class="progress-meta">
+          <span id="packageEarnedLabel">Yolcu Geliri: 0 ₺</span>
+          <strong id="packageStatusLabel" style="color:#fff;">0 ₺ kaldı</strong>
+        </div>
+      </section>
+
+      <!-- Günlük & Haftalık Hedef Çubukları -->
+      <section class="card" style="border-color:rgba(157,78,221,0.28);">
+        <div class="card-header" style="margin-bottom:6px;">
+          <div class="card-title">🎯 Kazanç Hedefleri</div>
+          <button class="btn-pill" onclick="openGoalsModal()">Hedefler</button>
+        </div>
+
+        <div style="margin-bottom:10px;">
+          <div class="progress-meta">
+            <span>Bugünkü Hedef (<strong id="dailyGoalLabel">1.500 ₺</strong>)</span>
+            <span id="dailyGoalPct" class="text-green" style="font-weight:900;">%0</span>
+          </div>
+          <div class="progress-track">
+            <div id="dailyGoalBar" class="progress-fill" style="width:0%;"></div>
+          </div>
+          <div class="progress-meta">
+            <span id="dailyGoalCurrent">Net: 0 ₺</span>
+            <span id="dailyGoalRemaining">Kalan: 1.500 ₺</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="progress-meta">
+            <span>Haftalık Hedef (<strong id="weeklyGoalLabel">8.000 ₺</strong>)</span>
+            <span id="weeklyGoalPct" class="text-purple" style="font-weight:900;">%0</span>
+          </div>
+          <div class="progress-track">
+            <div id="weeklyGoalBar" class="progress-fill purple" style="width:0%;"></div>
+          </div>
+          <div class="progress-meta">
+            <span id="weeklyGoalCurrent">Net: 0 ₺</span>
+            <span id="weeklyGoalRemaining">Kalan: 8.000 ₺</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Son Hareketler -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title">🔥 Son Hareketler</div>
+          <button style="font-size:12px; font-weight:800; color:var(--cyan);" onclick="switchMainTab('history')">Tümünü Gör →</button>
+        </div>
+        <div class="tx-list" id="recentList"></div>
+      </section>
+    </div>
+
+    <!-- SEKME 2: MESAI & KM -->
+    <div id="view-ops" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
+
+      <section class="card" style="border-color:rgba(0,229,255,0.28);">
+        <div class="card-header">
+          <div>
+            <div class="card-title">⏱️ Vardiya & Saatlik Kazanç</div>
+            <div class="card-subtitle">Aktif sürüş süren & TL/saat verimliliğin</div>
+          </div>
+        </div>
+
+        <div class="shift-banner">
+          <div>
+            <div style="font-size:10px; color:var(--cyan); text-transform:uppercase; font-weight:800;">Canlı Vardiya</div>
+            <div class="shift-time" id="shiftTimerDisplay">00:00:00</div>
+          </div>
+          <button id="shiftToggleBtn" class="shift-btn start" onclick="toggleShift()">▶ Başlat</button>
+        </div>
+
+        <div class="grid-2" style="margin-top:12px;">
+          <div class="stat-box">
+            <div class="stat-label">Bugünkü Mesai</div>
+            <div class="stat-value" id="todayHoursDisplay">0.0 sa</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Saat Başı Net</div>
+            <div class="stat-value text-green" id="hourlyNetDisplay">0 ₺/sa</div>
+          </div>
+        </div>
+
+        <div class="field" style="margin-top:12px; margin-bottom:0;">
+          <label for="manualHoursInput">Bugünkü Toplam Mesaiyi Düzenle (Saat)</label>
+          <div style="display:flex; gap:8px;">
+            <input id="manualHoursInput" class="input" type="number" step="0.25" min="0" placeholder="Örn: 6.5">
+            <button class="btn-pill" style="padding:0 16px;" onclick="saveManualShiftHours()">Kaydet</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" style="border-color:rgba(255,123,0,0.28);">
+        <div class="card-header">
+          <div>
+            <div class="card-title">⛽ Günlük KM & Yakıt Maliyeti</div>
+            <div class="card-subtitle">Seçili profilin aracına özel hesaplanır</div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="dailyKmInput">Bugün Yapılan Kilometre (KM)</label>
+          <div style="display:flex; gap:8px;">
+            <input id="dailyKmInput" class="input" type="number" step="1" min="0" placeholder="Örn: 180">
+            <button class="btn-pill" style="padding:0 16px;" onclick="saveDailyKm()">Kaydet</button>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="stat-box">
+            <div class="stat-label">Yakıt / Km</div>
+            <div class="stat-value text-red" id="fuelPerKmDisplay" style="font-size:15px;">0 ₺</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Net / Km</div>
+            <div class="stat-value text-green" id="netPerKmDisplay" style="font-size:15px;">0 ₺</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Yıpranmalı</div>
+            <div class="stat-value" id="realNetTodayDisplay" style="font-size:15px;">0 ₺</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">🔧 Araç Bakım Sayacı</div>
+            <div class="card-subtitle" id="vehicleNameSubtitle">Araç bilgisi girilmedi</div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="vehicleNameInput">Araç Adı / Plaka (İsteğe Bağlı)</label>
+          <input id="vehicleNameInput" class="input" type="text" maxlength="32" placeholder="Örn: Fiat Egea 1.4">
+        </div>
+
+        <div class="grid-3" style="margin-bottom:10px;">
+          <div class="field" style="margin-bottom:0;">
+            <label for="currentOdoInput">Güncel KM</label>
+            <input id="currentOdoInput" class="input" type="number" step="1" placeholder="85400" style="padding:10px; font-size:13px;">
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="nextServiceKmInput">Bakım KM</label>
+            <input id="nextServiceKmInput" class="input" type="number" step="1" placeholder="90000" style="padding:10px; font-size:13px;">
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="wearRateInput">Yıpranma ₺/km</label>
+            <input id="wearRateInput" class="input" type="number" step="0.1" min="0" placeholder="1.5" style="padding:10px; font-size:13px;">
+          </div>
+        </div>
+
+        <button class="btn-secondary" onclick="saveMaintenanceSettings()">💾 Bakım Bilgilerini Güncelle</button>
+
+        <div class="progress-track" style="margin-top:12px;">
+          <div id="serviceProgressBar" class="progress-fill orange" style="width:0%;"></div>
+        </div>
+        <div class="progress-meta">
+          <span id="serviceRemainingLabel">Bakıma kalan: - km</span>
+          <span id="wearCostTodayLabel">Bugünkü yıpranma: 0 ₺</span>
+        </div>
+      </section>
+    </div>
+
+    <!-- SEKME 3: GEÇMİŞ -->
+    <div id="view-history" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
+      <section class="card">
+        <div class="card-header" style="margin-bottom:8px;">
+          <div class="card-title">📋 İşlem Geçmişi</div>
+          <span class="card-subtitle" id="historyCountLabel">0 kayıt</span>
+        </div>
+
+        <div class="quick-chips" id="historyFilterChips" style="margin-bottom:12px; padding-top:0;">
+          <button class="chip active" onclick="setHistoryFilter('all', this)">Tümü</button>
+          <button class="chip" onclick="setHistoryFilter('marti', this)">Martı</button>
+          <button class="chip" onclick="setHistoryFilter('personal', this)">Kişisel</button>
+          <button class="chip" onclick="setHistoryFilter('income', this)">Gelir (+)</button>
+          <button class="chip" onclick="setHistoryFilter('expense', this)">Gider (-)</button>
+          <button class="chip" onclick="setHistoryFilter('yolcu_geliri', this)">Yolcu</button>
+          <button class="chip" onclick="setHistoryFilter('yakit', this)">Yakıt</button>
+          <button class="chip" onclick="setHistoryFilter('marti_pro', this)">Paket</button>
+        </div>
+
+        <div class="tx-list" id="fullHistoryList"></div>
+      </section>
+    </div>
+
+    <!-- SEKME 4: TABLOLAR & YEDEKLEME -->
+    <div id="view-reports" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
+      <section class="card" style="border-color:rgba(0,229,255,0.28);">
+        <div class="card-header">
+          <div>
+            <div class="card-title">📈 Son 7 Gün Net Trendi</div>
+            <div class="card-subtitle">Neon sütunlara dokunup detay gör</div>
+          </div>
+        </div>
+        <div id="weeklyChartContainer" style="width:100%;"></div>
+        <div id="chartTooltip" class="chart-tooltip">Bir günün sütununa dokunarak gelir/gider detayını gör.</div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title">📊 Özet Tablo</div>
+          <div style="display:flex; gap:4px; background:var(--bg-input); padding:3px; border-radius:999px; border:1px solid rgba(255,255,255,0.1);">
+            <button id="reportBtnWeekly" class="chip active" style="border:none;" onclick="setReportPeriod('weekly')">Haftalık</button>
+            <button id="reportBtnMonthly" class="chip" style="border:none; background:transparent;" onclick="setReportPeriod('monthly')">Aylık</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Dönem</th>
+                <th style="color:var(--emerald);">Martı Gelir</th>
+                <th style="color:var(--rose);">Martı Gider</th>
+                <th>Martı Net</th>
+                <th style="color:#c77dff;">Kişisel Net</th>
+                <th>Toplam</th>
+              </tr>
+            </thead>
+            <tbody id="reportTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header" style="margin-bottom:8px;">
+          <div class="card-title">💾 Yedekleme & Dışa Aktarma</div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button class="btn-secondary" onclick="exportCSV()">📊 Excel / CSV İndir (Bu Profil)</button>
+          <button class="btn-secondary" onclick="exportJSON()">📥 Tam Yedek İndir (Tüm Profiller JSON)</button>
+          <label class="btn-secondary" style="cursor:pointer;">
+            📤 JSON Yedekten Geri Yükle
+            <input type="file" accept=".json" onchange="importJSON(event)" class="hidden">
+          </label>
+        </div>
+      </section>
+    </div>
+
+  </main>
+
+  <!-- ALT SABİT GEZİNME ÇUBUĞU -->
+  <nav class="bottom-nav">
+    <div class="nav-inner">
+      <button id="nav-entry" class="nav-btn active" onclick="switchMainTab('entry')">
+        <span class="nav-icon">⚡</span>
+        <span>Hızlı Ekle</span>
+      </button>
+      <button id="nav-ops" class="nav-btn" onclick="switchMainTab('ops')">
+        <span class="nav-icon">⏱️</span>
+        <span>Mesai & KM</span>
+      </button>
+      <button id="nav-history" class="nav-btn" onclick="switchMainTab('history')">
+        <span class="nav-icon">📋</span>
+        <span>Geçmiş</span>
+      </button>
+      <button id="nav-reports" class="nav-btn" onclick="switchMainTab('reports')">
+        <span class="nav-icon">📊</span>
+        <span>Tablolar</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MODALLAR -->
+  <div id="addProfileModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="card-header">
+        <div class="card-title">➕ Yeni Profil Ekle</div>
+        <button onclick="closeModal('addProfileModal')" style="color:var(--text-muted); font-size:18px;">✕</button>
+      </div>
+      <div class="field">
+        <label for="newProfileNameInput">İsim</label>
+        <input id="newProfileNameInput" class="input" type="text" maxlength="16" placeholder="Örn: Mert">
+      </div>
+      <div class="field">
+        <label for="newProfileEmojiInput">Araç / Emoji</label>
+        <input id="newProfileEmojiInput" class="input" type="text" maxlength="4" value="🚙">
+      </div>
+      <div class="field">
+        <label for="newProfileVehicleInput">Araç Modeli (Opsiyonel)</label>
+        <input id="newProfileVehicleInput" class="input" type="text" maxlength="30" placeholder="Örn: Renault Clio">
+      </div>
+      <div class="grid-2">
+        <button class="btn-secondary" onclick="closeModal('addProfileModal')">İptal</button>
+        <button class="btn-primary" style="padding:11px;" onclick="createNewProfile()">Oluştur</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="balanceModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="card-header">
+        <div class="card-title">✏️ Cebimdeki Net Para (Kasa)</div>
+        <button onclick="closeModal('balanceModal')" style="color:var(--text-muted); font-size:18px;">✕</button>
+      </div>
+      <div class="field">
+        <label for="targetBalanceInput">Güncel Net Kasa (TL)</label>
+        <input id="targetBalanceInput" class="input input-amount" type="number" inputmode="decimal" step="0.01">
+      </div>
+      <div class="grid-2">
+        <button class="btn-secondary" onclick="closeModal('balanceModal')">İptal</button>
+        <button class="btn-primary" style="padding:11px;" onclick="saveCurrentCashBalance()">Güncelle</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="packageModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="card-header">
+        <div class="card-title">📦 Martı Pro Paket Ayarları</div>
+        <button onclick="closeModal('packageModal')" style="color:var(--text-muted); font-size:18px;">✕</button>
+      </div>
+      <div class="field">
+        <label for="pkgCostInput">Paket Ücreti (TL)</label>
+        <input id="pkgCostInput" class="input" type="number" inputmode="decimal" step="1" placeholder="1000">
+      </div>
+      <div class="field">
+        <label for="pkgStartDateInput">Paket Başlangıç Tarihi</label>
+        <input id="pkgStartDateInput" class="input" type="date">
+      </div>
+      <div class="grid-2">
+        <button class="btn-secondary" onclick="closeModal('packageModal')">İptal</button>
+        <button class="btn-primary" style="padding:11px;" onclick="savePackageSettings()">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="goalsModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="card-header">
+        <div class="card-title">🎯 Kazanç Hedefleri</div>
+        <button onclick="closeModal('goalsModal')" style="color:var(--text-muted); font-size:18px;">✕</button>
+      </div>
+      <div class="field">
+        <label for="dailyGoalInput">Günlük Martı Net Hedefi (TL)</label>
+        <input id="dailyGoalInput" class="input" type="number" inputmode="decimal" step="50">
+      </div>
+      <div class="field">
+        <label for="weeklyGoalInput">Haftalık Martı Net Hedefi (TL)</label>
+        <input id="weeklyGoalInput" class="input" type="number" inputmode="decimal" step="100">
+      </div>
+      <div class="grid-2">
+        <button class="btn-secondary" onclick="closeModal('goalsModal')">İptal</button>
+        <button class="btn-primary" style="padding:11px;" onclick="saveGoalsSettings()">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="editModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="card-header">
+        <div class="card-title">✏️ İşlemi Düzenle</div>
+        <button onclick="closeModal('editModal')" style="color:var(--text-muted); font-size:18px;">✕</button>
+      </div>
+      <div class="field">
+        <label for="editAmountInput">Tutar (TL)</label>
+        <input id="editAmountInput" class="input input-amount" type="number" inputmode="decimal" step="0.01">
+      </div>
+      <div class="field">
+        <label for="editNoteInput">Not</label>
+        <input id="editNoteInput" class="input" type="text" maxlength="60">
+      </div>
+      <div class="field">
+        <label for="editDateTimeInput">Tarih & Saat</label>
+        <input id="editDateTimeInput" class="input" type="datetime-local">
+      </div>
+      <div class="grid-2">
+        <button class="btn-secondary" onclick="closeModal('editModal')">İptal</button>
+        <button class="btn-primary" style="padding:11px;" onclick="saveEditedTransaction()">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="card-header">
+        <div class="card-title">⚙️ Ayarlar & Yedekleme</div>
+        <button onclick="closeModal('settingsModal')" style="color:var(--text-muted); font-size:18px;">✕</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <button class="btn-secondary" onclick="triggerTestNotification()">🔔 Test Bildirimi Gönder</button>
+        <button class="btn-secondary" onclick="launchConfetti()">🎉 Konfeti Testi</button>
+        <button class="btn-secondary" onclick="exportCSV()">📊 Excel / CSV İndir</button>
+        <button class="btn-secondary" onclick="exportJSON()">📥 Tam Yedek İndir (JSON)</button>
+        <button class="btn-secondary btn-danger" onclick="askResetProfile()">🗑️ Bu Profilin Verilerini Sıfırla</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="confirmModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:320px;">
+      <div class="card-title" id="confirmTitle" style="margin-bottom:6px;">Emin misin?</div>
+      <p id="confirmMessage" style="font-size:12px; color:var(--text-muted); margin-bottom:14px;"></p>
+      <div class="grid-2">
+        <button class="btn-secondary" onclick="closeModal('confirmModal')">Vazgeç</button>
+        <button id="confirmOkBtn" class="btn-secondary btn-danger">Evet, Sil</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. ÇOKLU PROFİL VERİ MİMARİSİ (Her profilin kendi localStorage alanı)
+    // =========================================================================
+    const STORE_KEY = 'marti_tag_kokpit_multiprofile_v3';
+
+    const CATEGORIES = {
+      marti: [
+        { id: 'yolcu_geliri', label: 'Yolcu Geliri', type: 'income', icon: '🚕' },
+        { id: 'yakit', label: 'Yakıt', type: 'expense', icon: '⛽' },
+        { id: 'marti_pro', label: 'Martı Pro Paket', type: 'expense', icon: '📦' },
+        { id: 'arac_diger', label: 'Diğer Araç', type: 'expense', icon: '🧼' }
+      ],
+      personal: [
+        { id: 'maas_ek', label: 'Maaş / Ek Gelir', type: 'income', icon: '💰' },
+        { id: 'yemek_kahve', label: 'Yemek / Kahve', type: 'expense', icon: '☕' },
+        { id: 'fatura_kira', label: 'Fatura / Kira', type: 'expense', icon: '🧾' },
+        { id: 'kisisel_diger', label: 'Kişisel Harcama', type: 'expense', icon: '🛍️' }
+      ]
+    };
+
+    let appStore = {
+      activeProfileId: 'yagiz',
+      profiles: []
+    };
+
+    let currentDomain = 'marti';
+    let selectedCategoryId = 'yolcu_geliri';
+    let historyFilter = 'all';
+    let reportPeriod = 'weekly';
+    let editingTxId = null;
+    let confirmCallback = null;
+    let shiftInterval = null;
+
+    function getTodayISO(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function createEmptyProfileData(vehicleName = '') {
+      return {
+        startingBalance: 0,
+        transactions: [],
+        martiPackage: { cost: 1000, startDate: getTodayISO() },
+        goals: { daily: 1500, weekly: 8000 },
+        dailyStats: {},
+        maintenance: { vehicleName, currentOdo: 0, nextServiceKm: 0, wearRate: 1.2 },
+        activeShiftStart: null,
+        celebrated: { dailyGoalDate: null, pkgAmortizedDate: null }
+      };
+    }
+
+    function seedInitialStore() {
+      const now = Date.now();
+      const today = getTodayISO();
+
+      const yagizData = createEmptyProfileData('Fiat Egea 1.4');
+      yagizData.startingBalance = 2500;
+      yagizData.dailyStats[today] = { km: 120, shiftSeconds: 14400 };
+      yagizData.maintenance = { vehicleName: 'Fiat Egea 1.4', currentOdo: 84500, nextServiceKm: 90000, wearRate: 1.2 };
+      yagizData.transactions = [
+        { id: 'y1', domain: 'marti', categoryId: 'marti_pro', categoryLabel: 'Martı Pro Paket', type: 'expense', amount: 1000, note: 'Haftalık paket', timestamp: now - 3600000 * 6 },
+        { id: 'y2', domain: 'marti', categoryId: 'yolcu_geliri', categoryLabel: 'Yolcu Geliri', type: 'income', amount: 250, note: 'Kızılay → Çankaya', timestamp: now - 3600000 * 5 },
+        { id: 'y3', domain: 'marti', categoryId: 'yolcu_geliri', categoryLabel: 'Yolcu Geliri', type: 'income', amount: 300, note: 'Bahçelievler → Batıkent', timestamp: now - 3600000 * 3 },
+        { id: 'y4', domain: 'marti', categoryId: 'yakit', categoryLabel: 'Yakıt', type: 'expense', amount: 500, note: 'Opet LPG/Benzin', timestamp: now - 3600000 * 2 }
+      ];
+
+      const yigitData = createEmptyProfileData('Renault Clio 1.5 dCi');
+      yigitData.startingBalance = 1800;
+      yigitData.dailyStats[today] = { km: 95, shiftSeconds: 10800 };
+      yigitData.maintenance = { vehicleName: 'Renault Clio 1.5 dCi', currentOdo: 112300, nextServiceKm: 120000, wearRate: 1.0 };
+      yigitData.transactions = [
+        { id: 'g1', domain: 'marti', categoryId: 'yolcu_geliri', categoryLabel: 'Yolcu Geliri', type: 'income', amount: 400, note: 'Esenboğa Havalimanı', timestamp: now - 3600000 * 4 },
+        { id: 'g2', domain: 'marti', categoryId: 'yakit', categoryLabel: 'Yakıt', type: 'expense', amount: 350, note: 'Shell Motorin', timestamp: now - 3600000 * 2 },
+        { id: 'g3', domain: 'personal', categoryId: 'yemek_kahve', categoryLabel: 'Yemek / Kahve', type: 'expense', amount: 140, note: 'Kahve molası', timestamp: now - 3600000 * 1 }
+      ];
+
+      appStore = {
+        activeProfileId: 'yagiz',
+        profiles: [
+          { id: 'yagiz', name: 'Yağız', emoji: '🚗', theme: 'yagiz', data: yagizData },
+          { id: 'yigit', name: 'Yiğit', emoji: '🚘', theme: 'yigit', data: yigitData }
+        ]
+      };
+      saveStore();
+    }
+
+    function saveStore() {
+      localStorage.setItem(STORE_KEY, JSON.stringify(appStore));
+    }
+
+    function loadStore() {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.profiles) && parsed.profiles.length > 0) {
+            appStore = parsed;
+            return;
+          }
+        } catch (e) { console.error(e); }
+      }
+      seedInitialStore();
+    }
+
+    function getActiveProfile() {
+      return appStore.profiles.find(p => p.id === appStore.activeProfileId) || appStore.profiles[0];
+    }
+
+    function getState() {
+      const p = getActiveProfile();
+      if (!p.data.celebrated) p.data.celebrated = { dailyGoalDate: null, pkgAmortizedDate: null };
+      return p.data;
+    }
+
+    function switchProfile(id) {
+      appStore.activeProfileId = id;
+      saveStore();
+      stopShiftTicker();
+      const p = getActiveProfile();
+      renderProfileBar();
+      renderAll();
+      if (p.data.activeShiftStart) startShiftTicker();
+      showFunToast(p.emoji, `${p.name} kokpitine geçildi!`, p.data.maintenance.vehicleName || 'Kendi verilerin yüklendi', p.id === 'yigit' ? 'purple' : 'cyan');
+    }
+
+    function renderProfileBar() {
+      const bar = document.getElementById('profileBar');
+      bar.innerHTML = appStore.profiles.map(p => {
+        const isActive = p.id === appStore.activeProfileId;
+        const activeClass = isActive ? (p.id === 'yagiz' ? 'active-yagiz' : p.id === 'yigit' ? 'active-yigit' : 'active-custom') : '';
+        return `<button class="profile-pill ${activeClass}" onclick="switchProfile('${p.id}')">${p.emoji} ${p.name}</button>`;
+      }).join('') + `<button class="profile-add-btn" onclick="openAddProfileModal()" title="Yeni Profil Ekle">+</button>`;
+    }
+
+    function openAddProfileModal() {
+      document.getElementById('newProfileNameInput').value = '';
+      document.getElementById('newProfileVehicleInput').value = '';
+      document.getElementById('addProfileModal').classList.remove('hidden');
+    }
+
+    function createNewProfile() {
+      const name = document.getElementById('newProfileNameInput').value.trim();
+      const emoji = document.getElementById('newProfileEmojiInput').value.trim() || '🚙';
+      const vehicle = document.getElementById('newProfileVehicleInput').value.trim();
+      if (!name) return showFunToast('⚠️', 'İsim gerekli', 'Profil için bir isim yaz.', 'orange');
+
+      const id = 'p_' + Date.now();
+      appStore.profiles.push({
+        id, name, emoji, theme: 'custom',
+        data: createEmptyProfileData(vehicle)
+      });
+      appStore.activeProfileId = id;
+      saveStore();
+      closeModal('addProfileModal');
+      renderProfileBar();
+      renderAll();
+      showFunToast(emoji, `Hoş geldin ${name}!`, 'Yeni kokpit hazır, iyi sürüşler!', 'cyan');
+    }
+
+    // =========================================================================
+    // 2. EĞLENCELİ TOAST BİLDİRİM & KONFETİ SİSTEMİ
+    // =========================================================================
+    function showFunToast(icon, title, subtitle = '', colorClass = 'emerald') {
+      const stack = document.getElementById('toastStack');
+      const el = document.createElement('div');
+      el.className = `fun-toast ${colorClass}`;
+      el.innerHTML = `
+        <div class="fun-toast-icon">${icon}</div>
+        <div style="min-width:0; flex:1;">
+          <div class="fun-toast-title">${title}</div>
+          ${subtitle ? `<div class="fun-toast-sub">${subtitle}</div>` : ''}
+        </div>
+      `;
+      stack.appendChild(el);
+      setTimeout(() => {
+        el.style.animation = 'toastSlideOut 0.28s ease forwards';
+        setTimeout(() => el.remove(), 300);
+      }, 3300);
+    }
+
+    function triggerTestNotification() {
+      const p = getActiveProfile();
+      const messages = [
+        { icon: '🚀', title: `Gaza bastın ${p.name}!`, sub: 'Bugün direksiyonda harikalar yaratıyorsun 💰', color: 'emerald' },
+        { icon: '⛽', title: 'Yakıt yandı ama kasa dönüyor!', sub: 'Her km kazanç demek, devam et 🔥', color: 'orange' },
+        { icon: '🎉', title: 'Hedefe adım adım yaklaşıyorsun!', sub: 'Kahveni al, tempoyu düşürme ☕', color: 'purple' },
+        { icon: '⚡', title: 'Neon Kokpit Bildirimi Aktif!', sub: `${p.data.maintenance.vehicleName || 'Aracın'} göreve hazır.`, color: 'cyan' }
+      ];
+      const pick = messages[Math.floor(Math.random() * messages.length)];
+      showFunToast(pick.icon, pick.title, pick.sub, pick.color);
+    }
+
+    // Saf Canvas Konfeti Efekti
+    function launchConfetti() {
+      const canvas = document.getElementById('confettiCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ['#10f5a2', '#00e5ff', '#9d4edd', '#ff7b00', '#ff3b6b', '#ffd166'];
+      const particles = Array.from({ length: 85 }, () => ({
+        x: canvas.width * 0.5 + (Math.random() - 0.5) * 140,
+        y: canvas.height * 0.28,
+        vx: (Math.random() - 0.5) * 11,
+        vy: Math.random() * -11 - 4,
+        size: Math.random() * 8 + 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rot: Math.random() * 360,
+        vRot: (Math.random() - 0.5) * 14,
+        life: 100
+      }));
+
+      function frame() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = false;
+        particles.forEach(pt => {
+          if (pt.life <= 0) return;
+          alive = true;
+          pt.x += pt.vx;
+          pt.y += pt.vy;
+          pt.vy += 0.32;
+          pt.rot += pt.vRot;
+          pt.life -= 1.5;
+          ctx.save();
+          ctx.translate(pt.x, pt.y);
+          ctx.rotate(pt.rot * Math.PI / 180);
+          ctx.globalAlpha = Math.max(0, pt.life / 100);
+          ctx.fillStyle = pt.color;
+          ctx.fillRect(-pt.size / 2, -pt.size / 2, pt.size, pt.size * 0.6);
+          ctx.restore();
+        });
+        if (alive) requestAnimationFrame(frame);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    // =========================================================================
+    // 3. YARDIMCI FONKSİYONLAR
+    // =========================================================================
+    function toDateTimeLocalValue(ts) {
+      const d = new Date(ts);
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function formatTL(num) {
+      const val = Number(num) || 0;
+      return (val < 0 ? '-' : '') + Math.abs(val).toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' ₺';
+    }
+
+    function formatDateTime(ts) {
+      const d = new Date(ts);
+      return d.toLocaleDateString('tr-TR', { day: '2-digit', month: 'short' }) + ' • ' +
+             d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function isSameDay(ts, isoDate) { return getTodayISO(new Date(ts)) === isoDate; }
+    function getMondayISO(dateObj = new Date()) {
+      const d = new Date(dateObj);
+      const day = d.getDay() || 7;
+      d.setDate(d.getDate() - day + 1);
+      return getTodayISO(d);
+    }
+
+    // =========================================================================
+    // 4. SEKME & KATEGORİ KONTROLÜ
+    // =========================================================================
+    function switchMainTab(tab) {
+      ['entry', 'ops', 'history', 'reports'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        document.getElementById(`nav-${t}`).classList.toggle('active', t === tab);
+      });
+      if (tab === 'reports') { renderWeeklyChart(); renderReportTable(); }
+      if (tab === 'history') renderFullHistory();
+      if (tab === 'ops') renderOps();
+    }
+
+    function switchDomain(domain) {
+      currentDomain = domain;
+      selectedCategoryId = CATEGORIES[domain][0].id;
+      document.getElementById('domainBtnMarti').className = 'seg-btn ' + (domain === 'marti' ? 'active-marti' : '');
+      document.getElementById('domainBtnPersonal').className = 'seg-btn ' + (domain === 'personal' ? 'active-personal' : '');
+      renderCategoryButtons();
+    }
+
+    function renderCategoryButtons() {
+      const grid = document.getElementById('categoryGrid');
+      grid.innerHTML = CATEGORIES[currentDomain].map(cat => {
+        const selected = cat.id === selectedCategoryId;
+        const inc = cat.type === 'income';
+        const cls = selected ? (inc ? 'selected-income' : 'selected-expense') : '';
+        return `
+          <button type="button" class="cat-btn ${cls}" onclick="selectCategory('${cat.id}')">
+            <span class="cat-left"><span>${cat.icon}</span><span class="cat-name">${cat.label}</span></span>
+            <span class="cat-badge" style="background:${inc ? 'var(--emerald-soft)' : 'var(--rose-soft)'}; color:${inc ? 'var(--emerald)' : 'var(--rose)'};">${inc ? '+' : '-'}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectCategory(id) {
+      selectedCategoryId = id;
+      renderCategoryButtons();
+      document.getElementById('amountInput').focus();
+    }
+
+    function setQuickAmount(val) { document.getElementById('amountInput').value = val; }
+
+    // =========================================================================
+    // 5. İŞLEM KAYDETME, DÜZENLEME, SİLME + AKILLI BİLDİRİMLER
+    // =========================================================================
+    function handleSaveTransaction(e) {
+      e.preventDefault();
+      const state = getState();
+      const profile = getActiveProfile();
+      const amount = parseFloat(document.getElementById('amountInput').value);
+      const note = document.getElementById('noteInput').value.trim();
+      const dtStr = document.getElementById('dateTimeInput').value;
+      const timestamp = dtStr ? new Date(dtStr).getTime() : Date.now();
+      if (isNaN(amount) || amount <= 0) return;
+
+      const cat = CATEGORIES[currentDomain].find(c => c.id === selectedCategoryId);
+      state.transactions.unshift({
+        id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        domain: currentDomain, categoryId: cat.id, categoryLabel: cat.label,
+        type: cat.type, amount, note, timestamp
+      });
+      state.transactions.sort((a, b) => b.timestamp - a.timestamp);
+      saveStore();
+
+      document.getElementById('amountInput').value = '';
+      document.getElementById('noteInput').value = '';
+      document.getElementById('dateTimeInput').value = toDateTimeLocalValue(Date.now());
+
+      // Eğlenceli bildirim seç
+      if (cat.id === 'yolcu_geliri') {
+        showFunToast('💰', `Gaza bastın ${profile.name}!`, `+${formatTL(amount)} yolcu geliri kasaya eklendi!`, 'emerald');
+      } else if (cat.id === 'yakit') {
+        showFunToast('⛽', 'Yakıt yandı ama kasa dönüyor!', `-${formatTL(amount)} yakıt gideri düşüldü.`, 'orange');
+      } else if (cat.id === 'marti_pro') {
+        showFunToast('📦', 'Martı Pro Paket Alındı!', `${formatTL(amount)} amortisman hedefine eklendi.`, 'cyan');
+      } else {
+        showFunToast(cat.icon, `${cat.label} kaydedildi`, `${cat.type === 'income' ? '+' : '-'}${formatTL(amount)}`, cat.type === 'income' ? 'emerald' : 'purple');
+      }
+
+      checkMilestonesAndCelebrate();
+      renderAll();
+    }
+
+    function checkMilestonesAndCelebrate() {
+      const state = getState();
+      const profile = getActiveProfile();
+      const t = getTotals();
+      const today = getTodayISO();
+
+      const dGoal = Number(state.goals.daily) || 1500;
+      if (t.mTodayNet >= dGoal && state.celebrated.dailyGoalDate !== today) {
+        state.celebrated.dailyGoalDate = today;
+        saveStore();
+        launchConfetti();
+        showFunToast('🎉', 'Hedef tamamlandı, kral hareket!', `${profile.name}, günlük ${formatTL(dGoal)} hedefini aştın!`, 'emerald');
+      }
+
+      const pkgCost = Number(state.martiPackage.cost) || 0;
+      if (pkgCost > 0 && t.pkgEarned >= pkgCost && state.celebrated.pkgAmortizedDate !== state.martiPackage.startDate) {
+        state.celebrated.pkgAmortizedDate = state.martiPackage.startDate;
+        saveStore();
+        launchConfetti();
+        showFunToast('🏆', 'Paket amorti oldu!', 'Bundan sonraki her yolcu net kâr!', 'orange');
+      }
+    }
+
+    function openEditModal(id) {
+      const tx = getState().transactions.find(t => t.id === id);
+      if (!tx) return;
+      editingTxId = id;
+      document.getElementById('editAmountInput').value = tx.amount;
+      document.getElementById('editNoteInput').value = tx.note || '';
+      document.getElementById('editDateTimeInput').value = toDateTimeLocalValue(tx.timestamp);
+      document.getElementById('editModal').classList.remove('hidden');
+    }
+
+    function saveEditedTransaction() {
+      const state = getState();
+      const tx = state.transactions.find(t => t.id === editingTxId);
+      if (!tx) return;
+      const amount = parseFloat(document.getElementById('editAmountInput').value);
+      if (isNaN(amount) || amount <= 0) return;
+      tx.amount = amount;
+      tx.note = document.getElementById('editNoteInput').value.trim();
+      const dtStr = document.getElementById('editDateTimeInput').value;
+      if (dtStr) tx.timestamp = new Date(dtStr).getTime();
+      state.transactions.sort((a, b) => b.timestamp - a.timestamp);
+      saveStore();
+      closeModal('editModal');
+      renderAll();
+      showFunToast('✏️', 'Kayıt güncellendi', `${formatTL(amount)} olarak kaydedildi.`, 'cyan');
+    }
+
+    function askDeleteTx(id) {
+      openConfirm('Kaydı Sil', 'Bu işlem kalıcı olarak silinecek. Emin misin?', () => {
+        const state = getState();
+        state.transactions = state.transactions.filter(t => t.id !== id);
+        saveStore();
+        renderAll();
+        showFunToast('🗑️', 'Kayıt silindi', '', 'orange');
+      });
+    }
+
+    // =========================================================================
+    // 6. VARDİYA, KM VE BAKIM
+    // =========================================================================
+    function ensureTodayStats() {
+      const state = getState();
+      const today = getTodayISO();
+      if (!state.dailyStats[today]) state.dailyStats[today] = { km: 0, shiftSeconds: 0 };
+      return state.dailyStats[today];
+    }
+
+    function formatHMS(totalSec) {
+      const s = Math.max(0, Math.floor(totalSec));
+      return `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
+
+    function toggleShift() {
+      const state = getState();
+      const ds = ensureTodayStats();
+      if (state.activeShiftStart) {
+        ds.shiftSeconds += Math.max(0, Math.floor((Date.now() - state.activeShiftStart) / 1000));
+        state.activeShiftStart = null;
+        saveStore();
+        stopShiftTicker();
+        showFunToast('🏁', 'Vardiya bitti!', 'Eline sağlık, istatistikler güncellendi.', 'purple');
+      } else {
+        state.activeShiftStart = Date.now();
+        saveStore();
+        startShiftTicker();
+        showFunToast('🚦', 'Vardiya başladı!', 'Bol kazançlar, güvenli sürüşler!', 'emerald');
+      }
+      renderOps();
+    }
+
+    function startShiftTicker() {
+      stopShiftTicker();
+      updateShiftTimerDisplay();
+      shiftInterval = setInterval(updateShiftTimerDisplay, 1000);
+    }
+
+    function stopShiftTicker() {
+      if (shiftInterval) clearInterval(shiftInterval);
+      shiftInterval = null;
+    }
+
+    function updateShiftTimerDisplay() {
+      const state = getState();
+      const el = document.getElementById('shiftTimerDisplay');
+      const btn = document.getElementById('shiftToggleBtn');
+      if (state.activeShiftStart) {
+        el.textContent = formatHMS(Math.floor((Date.now() - state.activeShiftStart) / 1000));
+        btn.textContent = '⏹ Bitir';
+        btn.className = 'shift-btn stop';
+      } else {
+        el.textContent = '00:00:00';
+        btn.textContent = '▶ Başlat';
+        btn.className = 'shift-btn start';
+      }
+    }
+
+    function saveManualShiftHours() {
+      const hours = parseFloat(document.getElementById('manualHoursInput').value);
+      if (isNaN(hours) || hours < 0) return;
+      ensureTodayStats().shiftSeconds = Math.round(hours * 3600);
+      saveStore();
+      renderOps();
+      showFunToast('⏱️', 'Mesai güncellendi', `${hours} saat olarak kaydedildi.`, 'cyan');
+    }
+
+    function saveDailyKm() {
+      const km = parseFloat(document.getElementById('dailyKmInput').value);
+      if (isNaN(km) || km < 0) return;
+      ensureTodayStats().km = km;
+      saveStore();
+      renderOps();
+      showFunToast('🛣️', 'Günlük KM kaydedildi', `${km} km baz alınarak hesaplandı.`, 'orange');
+    }
+
+    function saveMaintenanceSettings() {
+      const state = getState();
+      state.maintenance.vehicleName = document.getElementById('vehicleNameInput').value.trim();
+      state.maintenance.currentOdo = parseFloat(document.getElementById('currentOdoInput').value) || 0;
+      state.maintenance.nextServiceKm = parseFloat(document.getElementById('nextServiceKmInput').value) || 0;
+      state.maintenance.wearRate = parseFloat(document.getElementById('wearRateInput').value) || 0;
+      saveStore();
+      renderOps();
+      showFunToast('🔧', 'Bakım ayarları kaydedildi', state.maintenance.vehicleName || '', 'cyan');
+    }
+
+    // =========================================================================
+    // 7. HESAPLAMA & RENDER
+    // =========================================================================
+    function getTotals() {
+      const state = getState();
+      const today = getTodayISO();
+      const monday = getMondayISO();
+
+      let allNet = 0, mTotalNet = 0, pTotalNet = 0;
+      let mTodayInc = 0, mTodayExp = 0, mTodayFuel = 0;
+      let pTodayInc = 0, pTodayExp = 0, mWeekNet = 0, pkgEarned = 0;
+
+      const pkgStartTs = state.martiPackage.startDate ? new Date(state.martiPackage.startDate + 'T00:00:00').getTime() : 0;
+
+      state.transactions.forEach(tx => {
+        const signed = tx.type === 'income' ? tx.amount : -tx.amount;
+        allNet += signed;
+        if (tx.domain === 'marti') {
+          mTotalNet += signed;
+          if (tx.type === 'income' && tx.categoryId === 'yolcu_geliri' && tx.timestamp >= pkgStartTs) pkgEarned += tx.amount;
+          if (isSameDay(tx.timestamp, today)) {
+            if (tx.type === 'income') mTodayInc += tx.amount;
+            else { mTodayExp += tx.amount; if (tx.categoryId === 'yakit') mTodayFuel += tx.amount; }
+          }
+          if (getTodayISO(new Date(tx.timestamp)) >= monday) mWeekNet += signed;
+        } else {
+          pTotalNet += signed;
+          if (isSameDay(tx.timestamp, today)) {
+            if (tx.type === 'income') pTodayInc += tx.amount;
+            else pTodayExp += tx.amount;
+          }
+        }
+      });
+
+      return {
+        allNet, mTotalNet, pTotalNet,
+        mTodayInc, mTodayExp, mTodayNet: mTodayInc - mTodayExp, mTodayFuel,
+        pTodayInc, pTodayExp, pTodayNet: pTodayInc - pTodayExp,
+        mWeekNet, pkgEarned
+      };
+    }
+
+    function renderAll() {
+      const p = getActiveProfile();
+      const state = getState();
+      const t = getTotals();
+      const currentCash = (Number(state.startingBalance) || 0) + t.allNet;
+
+      document.getElementById('heroProfileBadge').textContent = `${p.emoji} ${p.name.toUpperCase()} • ${state.maintenance.vehicleName || 'NET KASA'}`;
+      const balEl = document.getElementById('totalBalanceDisplay');
+      balEl.textContent = formatTL(currentCash);
+      balEl.style.color = currentCash < 0 ? 'var(--rose)' : '#ffffff';
+      document.getElementById('startingBalanceLabel').textContent = formatTL(state.startingBalance);
+
+      const mEl = document.getElementById('todayMartiNet');
+      mEl.textContent = (t.mTodayNet > 0 ? '+' : '') + formatTL(t.mTodayNet);
+      mEl.style.color = t.mTodayNet > 0 ? 'var(--emerald)' : t.mTodayNet < 0 ? 'var(--rose)' : '#fff';
+      document.getElementById('todayMartiSub').textContent = `Toplam: ${formatTL(t.mTotalNet)}`;
+
+      const pEl = document.getElementById('todayPersonalNet');
+      pEl.textContent = (t.pTodayNet > 0 ? '+' : '') + formatTL(t.pTodayNet);
+      pEl.style.color = t.pTodayNet > 0 ? 'var(--emerald)' : t.pTodayNet < 0 ? 'var(--rose)' : '#fff';
+      document.getElementById('todayPersonalSub').textContent = `Toplam: ${formatTL(t.pTotalNet)}`;
+
+      // Amortisman
+      const pkgCost = Number(state.martiPackage.cost) || 0;
+      const pkgPct = pkgCost > 0 ? Math.min(100, Math.round((t.pkgEarned / pkgCost) * 100)) : 0;
+      const diff = t.pkgEarned - pkgCost;
+      document.getElementById('packageMetaLabel').textContent = pkgCost > 0 ? `${formatTL(pkgCost)} • Başlangıç: ${state.martiPackage.startDate}` : 'Aktif paket ayarlanmadı';
+      document.getElementById('packageProgressBar').style.width = `${pkgPct}%`;
+      document.getElementById('packageEarnedLabel').textContent = `Yolcu Geliri: ${formatTL(t.pkgEarned)} (%${pkgPct})`;
+      const stEl = document.getElementById('packageStatusLabel');
+      stEl.textContent = diff >= 0 ? `Amorti oldu (+${formatTL(diff)} kâr) 🎉` : `${formatTL(Math.abs(diff))} kaldı`;
+      stEl.style.color = diff >= 0 ? 'var(--emerald)' : '#fff';
+
+      // Hedefler
+      const dGoal = Number(state.goals.daily) || 1500;
+      const wGoal = Number(state.goals.weekly) || 8000;
+      const dPct = Math.max(0, Math.min(100, Math.round((t.mTodayNet / dGoal) * 100)));
+      const wPct = Math.max(0, Math.min(100, Math.round((t.mWeekNet / wGoal) * 100)));
+
+      document.getElementById('dailyGoalLabel').textContent = formatTL(dGoal);
+      document.getElementById('dailyGoalPct').textContent = `%${dPct}`;
+      document.getElementById('dailyGoalBar').style.width = `${dPct}%`;
+      document.getElementById('dailyGoalCurrent').textContent = `Net: ${formatTL(t.mTodayNet)}`;
+      document.getElementById('dailyGoalRemaining').textContent = t.mTodayNet >= dGoal ? 'Hedef tamam! 🎉' : `Kalan: ${formatTL(dGoal - t.mTodayNet)}`;
+
+      document.getElementById('weeklyGoalLabel').textContent = formatTL(wGoal);
+      document.getElementById('weeklyGoalPct').textContent = `%${wPct}`;
+      document.getElementById('weeklyGoalBar').style.width = `${wPct}%`;
+      document.getElementById('weeklyGoalCurrent').textContent = `Net: ${formatTL(t.mWeekNet)}`;
+      document.getElementById('weeklyGoalRemaining').textContent = t.mWeekNet >= wGoal ? 'Hedef tamam! 🎉' : `Kalan: ${formatTL(wGoal - t.mWeekNet)}`;
+
+      renderRecentList();
+      renderOps();
+      renderFullHistory();
+      renderWeeklyChart();
+      renderReportTable();
+    }
+
+    function renderOps() {
+      const state = getState();
+      const t = getTotals();
+      const ds = ensureTodayStats();
+      const liveExtra = state.activeShiftStart ? Math.floor((Date.now() - state.activeShiftStart) / 1000) : 0;
+      const totalHours = (ds.shiftSeconds + liveExtra) / 3600;
+
+      document.getElementById('todayHoursDisplay').textContent = `${totalHours.toFixed(1)} sa`;
+      document.getElementById('hourlyNetDisplay').textContent = totalHours > 0 ? `${formatTL(t.mTodayNet / totalHours)}/sa` : '0 ₺/sa';
+      document.getElementById('manualHoursInput').value = ds.shiftSeconds > 0 ? (ds.shiftSeconds / 3600).toFixed(2) : '';
+
+      const km = Number(ds.km) || 0;
+      document.getElementById('dailyKmInput').value = km > 0 ? km : '';
+      document.getElementById('fuelPerKmDisplay').textContent = km > 0 ? `${(t.mTodayFuel / km).toFixed(2)} ₺` : '0 ₺';
+      document.getElementById('netPerKmDisplay').textContent = km > 0 ? `${(t.mTodayNet / km).toFixed(2)} ₺` : '0 ₺';
+
+      const wearRate = Number(state.maintenance.wearRate) || 0;
+      const wearToday = km * wearRate;
+      const realNet = t.mTodayNet - wearToday;
+      const realEl = document.getElementById('realNetTodayDisplay');
+      realEl.textContent = formatTL(realNet);
+      realEl.style.color = realNet < 0 ? 'var(--rose)' : 'var(--emerald)';
+      document.getElementById('wearCostTodayLabel').textContent = `Yıpranma: ${formatTL(wearToday)}`;
+
+      document.getElementById('vehicleNameInput').value = state.maintenance.vehicleName || '';
+      document.getElementById('vehicleNameSubtitle').textContent = state.maintenance.vehicleName || 'Araç bilgisi girilmedi';
+      document.getElementById('currentOdoInput').value = state.maintenance.currentOdo || '';
+      document.getElementById('nextServiceKmInput').value = state.maintenance.nextServiceKm || '';
+      document.getElementById('wearRateInput').value = wearRate || '';
+
+      const nextSvc = Number(state.maintenance.nextServiceKm) || 0;
+      const curOdo = Number(state.maintenance.currentOdo) || 0;
+      if (nextSvc > 0) {
+        const rem = nextSvc - curOdo;
+        document.getElementById('serviceRemainingLabel').textContent = rem >= 0 ? `Bakıma kalan: ${rem.toLocaleString('tr-TR')} km` : `Bakım ${Math.abs(rem).toLocaleString('tr-TR')} km geçti!`;
+        document.getElementById('serviceProgressBar').style.width = `${Math.max(0, Math.min(100, Math.round(((10000 - Math.max(0, rem)) / 10000) * 100)))}%`;
+      } else {
+        document.getElementById('serviceRemainingLabel').textContent = 'Bakım km girilmedi';
+        document.getElementById('serviceProgressBar').style.width = '0%';
+      }
+
+      updateShiftTimerDisplay();
+    }
+
+    function txItemHTML(tx) {
+      const inc = tx.type === 'income';
+      return `
+        <div class="tx-item">
+          <div class="tx-left">
+            <div class="tx-top">
+              <span class="tag ${tx.domain === 'marti' ? 'tag-marti' : 'tag-personal'}">${tx.domain === 'marti' ? 'Martı' : 'Kişisel'}</span>
+              <span class="tx-title">${tx.categoryLabel}</span>
+            </div>
+            <div class="tx-meta">${tx.note ? tx.note + ' • ' : ''}${formatDateTime(tx.timestamp)}</div>
+          </div>
+          <div class="tx-right">
+            <span class="tx-amount ${inc ? 'text-green' : 'text-red'}">${inc ? '+' : '-'}${formatTL(tx.amount)}</span>
+            <button class="mini-btn" onclick="openEditModal('${tx.id}')">✏️</button>
+            <button class="mini-btn del" onclick="askDeleteTx('${tx.id}')">🗑️</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRecentList() {
+      const items = getState().transactions.slice(0, 5);
+      document.getElementById('recentList').innerHTML = items.length ? items.map(txItemHTML).join('') : `<div class="empty-state">Henüz kayıt yok. Yukarıdan hemen ekle! 🚀</div>`;
+    }
+
+    function setHistoryFilter(filter, btnEl) {
+      historyFilter = filter;
+      document.querySelectorAll('#historyFilterChips .chip').forEach(c => c.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      renderFullHistory();
+    }
+
+    function renderFullHistory() {
+      const items = getState().transactions.filter(tx => {
+        if (historyFilter === 'all') return true;
+        if (historyFilter === 'marti' || historyFilter === 'personal') return tx.domain === historyFilter;
+        if (historyFilter === 'income' || historyFilter === 'expense') return tx.type === historyFilter;
+        return tx.categoryId === historyFilter;
+      });
+      document.getElementById('historyCountLabel').textContent = `${items.length} kayıt`;
+      document.getElementById('fullHistoryList').innerHTML = items.length ? items.map(txItemHTML).join('') : `<div class="empty-state">Bu filtrede kayıt yok.</div>`;
+    }
+
+    // =========================================================================
+    // 8. NEON SVG 7 GÜNLÜK GRAFİK & TABLOLAR
+    // =========================================================================
+    function renderWeeklyChart() {
+      const state = getState();
+      const days = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(); d.setDate(d.getDate() - i);
+        const iso = getTodayISO(d);
+        let inc = 0, exp = 0;
+        state.transactions.forEach(tx => {
+          if (isSameDay(tx.timestamp, iso)) {
+            if (tx.type === 'income') inc += tx.amount; else exp += tx.amount;
+          }
+        });
+        days.push({ label: d.toLocaleDateString('tr-TR', { weekday: 'short' }), inc, exp, net: inc - exp });
+      }
+
+      const maxVal = Math.max(500, ...days.map(d => Math.max(d.inc, d.exp)));
+      const W = 420, H = 155, padB = 26, padT = 12, chartH = H - padB - padT, slotW = W / 7;
+
+      const bars = days.map((d, idx) => {
+        const x = idx * slotW + 10, barW = 14;
+        const incH = (d.inc / maxVal) * chartH, expH = (d.exp / maxVal) * chartH;
+        return `
+          <g style="cursor:pointer;" onclick="showChartTooltip('${d.label}', ${d.inc}, ${d.exp}, ${d.net})">
+            <rect x="${x - 6}" y="0" width="${slotW}" height="${H}" fill="transparent"></rect>
+            <rect x="${x}" y="${padT + chartH - incH}" width="${barW}" height="${Math.max(3, incH)}" rx="5" fill="url(#gradGreen)"></rect>
+            <rect x="${x + barW + 4}" y="${padT + chartH - expH}" width="${barW}" height="${Math.max(3, expH)}" rx="5" fill="url(#gradPink)"></rect>
+            <text x="${x + barW + 2}" y="${H - 8}" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="700">${d.label}</text>
+          </g>
+        `;
+      }).join('');
+
+      document.getElementById('weeklyChartContainer').innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;">
+          <defs>
+            <linearGradient id="gradGreen" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#10f5a2"/><stop offset="100%" stop-color="#00e5ff"/>
+            </linearGradient>
+            <linearGradient id="gradPink" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ff7b00"/><stop offset="100%" stop-color="#ff3b6b"/>
+            </linearGradient>
+          </defs>
+          <line x1="0" y1="${padT + chartH}" x2="${W}" y2="${padT + chartH}" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
+          ${bars}
+        </svg>
+      `;
+    }
+
+    function showChartTooltip(label, inc, exp, net) {
+      document.getElementById('chartTooltip').innerHTML = `<strong>${label}</strong> → Gelir: <span class="text-green">${formatTL(inc)}</span> | Gider: <span class="text-red">${formatTL(exp)}</span> | Net: <strong>${formatTL(net)}</strong>`;
+    }
+
+    function setReportPeriod(period) {
+      reportPeriod = period;
+      const w = document.getElementById('reportBtnWeekly'), m = document.getElementById('reportBtnMonthly');
+      w.className = 'chip' + (period === 'weekly' ? ' active' : '');
+      w.style.background = period === 'weekly' ? '' : 'transparent';
+      m.className = 'chip' + (period === 'monthly' ? ' active' : '');
+      m.style.background = period === 'monthly' ? '' : 'transparent';
+      renderReportTable();
+    }
+
+    function renderReportTable() {
+      const tbody = document.getElementById('reportTableBody');
+      const groups = {};
+      getState().transactions.forEach(tx => {
+        const d = new Date(tx.timestamp);
+        let key, label;
+        if (reportPeriod === 'weekly') {
+          const day = d.getDay() || 7;
+          const mon = new Date(d); mon.setDate(d.getDate() - day + 1);
+          const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+          key = getTodayISO(mon);
+          label = `${mon.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })} - ${sun.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}`;
+        } else {
+          key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+          label = d.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
+        }
+        if (!groups[key]) groups[key] = { label, mInc: 0, mExp: 0, pNet: 0 };
+        if (tx.domain === 'marti') { if (tx.type === 'income') groups[key].mInc += tx.amount; else groups[key].mExp += tx.amount; }
+        else groups[key].pNet += tx.type === 'income' ? tx.amount : -tx.amount;
+      });
+
+      const keys = Object.keys(groups).sort((a, b) => b.localeCompare(a));
+      tbody.innerHTML = keys.length ? keys.map(k => {
+        const g = groups[k], mNet = g.mInc - g.mExp, tot = mNet + g.pNet;
+        return `
+          <tr>
+            <td style="color:#fff;">${g.label}</td>
+            <td class="text-green">${formatTL(g.mInc)}</td>
+            <td class="text-red">${formatTL(g.mExp)}</td>
+            <td class="${mNet >= 0 ? '' : 'text-red'}">${formatTL(mNet)}</td>
+            <td class="${g.pNet >= 0 ? 'text-purple' : 'text-red'}">${formatTL(g.pNet)}</td>
+            <td class="${tot >= 0 ? 'text-green' : 'text-red'}">${formatTL(tot)}</td>
+          </tr>
+        `;
+      }).join('') : `<tr><td colspan="6" style="text-align:center; color:var(--text-dim); padding:20px;">Veri yok</td></tr>`;
+    }
+
+    // =========================================================================
+    // 9. MODALLAR & YEDEKLEME
+    // =========================================================================
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function openSettingsModal() { document.getElementById('settingsModal').classList.remove('hidden'); }
+
+    function openBalanceModal() {
+      document.getElementById('targetBalanceInput').value = (Number(getState().startingBalance) || 0) + getTotals().allNet;
+      document.getElementById('balanceModal').classList.remove('hidden');
+    }
+    function saveCurrentCashBalance() {
+      const target = parseFloat(document.getElementById('targetBalanceInput').value);
+      if (isNaN(target)) return;
+      getState().startingBalance = target - getTotals().allNet;
+      saveStore(); closeModal('balanceModal'); renderAll();
+      showFunToast('💰', 'Kasa güncellendi!', `Net kasa ${formatTL(target)} olarak ayarlandı.`, 'emerald');
+    }
+
+    function openPackageModal() {
+      const s = getState();
+      document.getElementById('pkgCostInput').value = s.martiPackage.cost || 0;
+      document.getElementById('pkgStartDateInput').value = s.martiPackage.startDate || getTodayISO();
+      document.getElementById('packageModal').classList.remove('hidden');
+    }
+    function savePackageSettings() {
+      const s = getState();
+      s.martiPackage.cost = parseFloat(document.getElementById('pkgCostInput').value) || 0;
+      s.martiPackage.startDate = document.getElementById('pkgStartDateInput').value || getTodayISO();
+      saveStore(); closeModal('packageModal'); renderAll();
+      showFunToast('📦', 'Paket güncellendi', '', 'orange');
+    }
+
+    function openGoalsModal() {
+      const s = getState();
+      document.getElementById('dailyGoalInput').value = s.goals.daily || 1500;
+      document.getElementById('weeklyGoalInput').value = s.goals.weekly || 8000;
+      document.getElementById('goalsModal').classList.remove('hidden');
+    }
+    function saveGoalsSettings() {
+      const s = getState();
+      s.goals.daily = parseFloat(document.getElementById('dailyGoalInput').value) || 1500;
+      s.goals.weekly = parseFloat(document.getElementById('weeklyGoalInput').value) || 8000;
+      saveStore(); closeModal('goalsModal'); renderAll();
+      showFunToast('🎯', 'Hedefler güncellendi!', 'Bakalım kim önce tamamlayacak 🔥', 'purple');
+    }
+
+    function exportCSV() {
+      const p = getActiveProfile();
+      const header = ['Profil', 'Tarih', 'Alan', 'Kategori', 'Tür', 'Tutar (TL)', 'Not'];
+      const rows = p.data.transactions.map(tx => [
+        p.name, new Date(tx.timestamp).toLocaleString('tr-TR'),
+        tx.domain === 'marti' ? 'Martı TAG' : 'Kişisel', tx.categoryLabel,
+        tx.type === 'income' ? 'Gelir' : 'Gider',
+        tx.amount.toFixed(2).replace('.', ','),
+        `"${(tx.note || '').replace(/"/g, '""')}"`
+      ]);
+      downloadFile('\uFEFF' + [header.join(';'), ...rows.map(r => r.join(';'))].join('\n'), `tag-kasa-${p.name.toLowerCase()}-${getTodayISO()}.csv`, 'text/csv;charset=utf-8;');
+      showFunToast('📊', 'CSV İndirildi', `${p.name} raporu hazır!`, 'cyan');
+    }
+
+    function exportJSON() {
+      downloadFile(JSON.stringify(appStore, null, 2), `tag-kokpit-yedek-${getTodayISO()}.json`, 'application/json');
+      showFunToast('📥', 'Tam yedek indirildi', 'Tüm profiller güvende!', 'emerald');
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed && Array.isArray(parsed.profiles) && parsed.profiles.length > 0) {
+            appStore = parsed; saveStore(); renderProfileBar(); renderAll();
+            showFunToast('📤', 'Yedek geri yüklendi!', 'Tüm profiller ve kayıtlar geldi.', 'emerald');
+          }
+        } catch { showFunToast('⚠️', 'Dosya okunamadı', '', 'orange'); }
+      };
+      reader.readAsText(file); e.target.value = '';
+    }
+
+    function downloadFile(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function openConfirm(title, msg, onOk) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = msg;
+      confirmCallback = onOk;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function askResetProfile() {
+      const p = getActiveProfile();
+      closeModal('settingsModal');
+      openConfirm(`${p.name} Profilini Sıfırla`, 'Bu profildeki tüm kayıtlar silinecek.', () => {
+        p.data = createEmptyProfileData(p.data.maintenance.vehicleName || '');
+        stopShiftTicker(); saveStore(); renderAll();
+        showFunToast('🧹', `${p.name} sıfırlandı`, 'Tertemiz sayfa açıldı!', 'cyan');
+      });
+    }
+
+    document.getElementById('confirmOkBtn').addEventListener('click', () => {
+      if (confirmCallback) confirmCallback();
+      confirmCallback = null;
+      closeModal('confirmModal');
+    });
+
+    // =========================================================================
+    // 10. BAŞLATMA
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('headerDate').textContent = new Date().toLocaleDateString('tr-TR', {
+        weekday: 'long', day: 'numeric', month: 'long'
+      });
+      document.getElementById('dateTimeInput').value = toDateTimeLocalValue(Date.now());
+      loadStore();
+      renderProfileBar();
+      renderCategoryButtons();
+      renderAll();
+      if (getState().activeShiftStart) startShiftTicker();
+    });
+  </script>
+</body>
+</html>
